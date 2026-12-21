@@ -2,6 +2,7 @@
 
 # CloudPrint SDK for Java and Kotlin
 
+[![Release](https://img.shields.io/github/v/release/cloudprint-me/cloudprint-java)](https://central.sonatype.com/artifact/me.cloudprint/cloudprint-java)
 ![Java 21+](https://img.shields.io/badge/Java-21%2B-blue)
 ![Kotlin 2.4.21](https://img.shields.io/badge/Kotlin-2.4.21-7F52FF)
 [![CI](https://github.com/cloudprint-me/cloudprint-java/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/cloudprint-me/cloudprint-java/actions/workflows/ci.yml?query=branch%3Amain)
