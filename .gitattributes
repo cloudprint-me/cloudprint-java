@@ -1,0 +1,6 @@
+* text=auto
+mvnw text eol=lf
+mvnw.cmd text eol=crlf
+*.json text eol=lf
+ci/openapi text eol=lf
+docs/operations.md text eol=lf
