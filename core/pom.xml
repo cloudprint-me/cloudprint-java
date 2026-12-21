@@ -7,7 +7,7 @@
   </parent>
   <artifactId>cloudprint-java</artifactId>
   <name>CloudPrint Java</name>
-  <description>Java client for CloudPrint remote printing, printer discovery and managed accounts.</description>
+  <description>Official CloudPrint SDK for Java. Print PDFs, ZPL labels and receipts on local printers from your Java application.</description>
   <dependencies>
     <dependency>
       <groupId>tools.jackson.core</groupId>

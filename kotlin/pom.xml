@@ -7,7 +7,7 @@
   </parent>
   <artifactId>cloudprint-kotlin</artifactId>
   <name>CloudPrint Kotlin</name>
-  <description>Kotlin coroutine extensions and print settings builders for the CloudPrint Java client.</description>
+  <description>Official CloudPrint SDK for Kotlin. Print PDFs, ZPL labels and receipts on local printers with Kotlin coroutines on the JVM.</description>
   <dependencies>
     <dependency>
       <groupId>me.cloudprint</groupId>
@@ -33,14 +33,22 @@
         <artifactId>dokka-maven-plugin</artifactId>
         <version>2.3.1</version>
         <configuration>
-          <outputDir>${project.build.directory}/reports/apidocs</outputDir>
-          <offlineMode>true</offlineMode>
-          <jdkVersion>21</jdkVersion>
+          <!-- Dokka reads plugin extensions from the project, outside the goal parameters. -->
+          <pluginsConfiguration>
+            <org.jetbrains.dokka.base.DokkaBase>
+              <footerMessage>CloudPrint SDK for Kotlin</footerMessage>
+            </org.jetbrains.dokka.base.DokkaBase>
+          </pluginsConfiguration>
         </configuration>
         <executions>
           <execution>
             <phase>prepare-package</phase>
             <goals><goal>dokka</goal></goals>
+            <configuration combine.self="override">
+              <outputDir>${project.build.directory}/reports/apidocs</outputDir>
+              <offlineMode>true</offlineMode>
+              <jdkVersion>21</jdkVersion>
+            </configuration>
           </execution>
         </executions>
       </plugin>

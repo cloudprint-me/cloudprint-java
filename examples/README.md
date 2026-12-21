@@ -9,6 +9,8 @@ Use JDK 21 or later. Run commands from the SDK root. The examples build as a sep
 
 The commands below contact CloudPrint when supplied with your credentials. Supply environment variables from a secret store. Never put tokens, document URLs, state or keys on the command line.
 
+The [Java](https://github.com/cloudprint-me/cloudprint-java/blob/main/examples/src/main/java/Jobs.java) and [Kotlin](https://github.com/cloudprint-me/cloudprint-java/blob/main/examples/src/main/kotlin/Jobs.kt) methods in the README use sample keys. The command-line programs below take your key from the environment.
+
 ## Read-only requests
 
 Set `CLOUDPRINT_CLIENT_ID` and `CLOUDPRINT_CLIENT_SECRET` for your [Account API Client](https://cloudprint.me/docs/api/authentication/). The first two commands request `printers:read`. The last two request `print_jobs:read` and use the job ID in `CLOUDPRINT_JOB_ID`.
@@ -24,19 +26,28 @@ Set `CLOUDPRINT_CLIENT_ID` and `CLOUDPRINT_CLIENT_SECRET` for your [Account API 
 
 ## Send one print
 
-**The next command submits a real job.** Only run it when you intend to print. Use the same client ID and secret. Grant `print_jobs:write` and, for new content, `documents:write`. Set these variables before using `--send`.
+**Each command below submits a real job.** Choose one language and run one command only when you intend to print. Use the same client ID and secret. Grant `print_jobs:write` and, for new content, `documents:write`. Set these variables before using `--send`.
 
 | Variable | Value |
 | --- | --- |
-| `CLOUDPRINT_PRINTER_ID` | UUID of the selected printer |
+| `CLOUDPRINT_PRINTER_ID` | Printer UUID for `pdf`, `url` or `id` |
+| `CLOUDPRINT_LABEL_PRINTER_ID` | UUID of a printer with RAW ZPL support for `zpl` |
 | `CLOUDPRINT_PRINT_KEY` | A new, persisted idempotency key for this job |
 | `CLOUDPRINT_DOCUMENT` | Absolute PDF path for `pdf`, absolute ZPL path for `zpl`, HTTPS PDF URL for `url` or uploaded document UUID for `id` |
+
+**Java**
 
 ```sh
 ./mvnw -f examples/pom.xml compile exec:java -Dexec.mainClass=Print "-Dexec.args=--send pdf"
 ```
 
-Replace `pdf` with the selected source type. Use `PrintJobExample` for Kotlin. Keep the same key and identical input for an exact retry. Never reuse that key for a different document.
+**Kotlin**
+
+```sh
+./mvnw -f examples/pom.xml compile exec:exec -Dexec.executable=java "-Dexec.args=-cp %classpath PrintJobExample --send pdf"
+```
+
+Replace `pdf` with the selected source type. Keep the same key and identical input for an exact retry. Never reuse that key for a different document.
 
 ## Developer application
 

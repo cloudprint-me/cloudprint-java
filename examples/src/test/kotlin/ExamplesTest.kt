@@ -23,6 +23,8 @@ import org.junit.jupiter.api.io.TempDir
 
 class ExamplesTest {
     private val id = "0198b5c4-5ca1-7000-8000-000000000001"
+    private val labelId = "0198b5c4-5ca1-7000-8000-000000000003"
+    private val printKeys = CopyOnWriteArrayList<String>()
     private val requestedScopes = CopyOnWriteArrayList<String>()
     private val requests = CopyOnWriteArrayList<String>()
     private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
@@ -33,6 +35,9 @@ class ExamplesTest {
             exchange.use {
                 val route = "${it.requestMethod} ${it.requestURI.path}"
                 requests.add(route)
+                if (route.startsWith("POST /api/v1/print-jobs")) {
+                    printKeys.add(it.requestHeaders.getFirst("Idempotency-Key"))
+                }
                 val body = it.requestBody.readAllBytes().decodeToString()
                 val (status, json) = when (route) {
                     "POST /oauth/token" -> {
@@ -49,12 +54,19 @@ class ExamplesTest {
                     "GET /api/v1/print-jobs/$id" -> 200 to job()
                     "POST /api/v1/print-jobs/from-base64" -> {
                         val format = if (body.contains("XlhBXlha")) "raw" else "pdf"
-                        if (body.contains("\"document_format\":\"$format\"") &&
+                        val printer = if (format == "raw") labelId else id
+                        val copies = if (body.contains("\"copies\":2")) 2 else 1
+                        if (body.contains("\"printer_id\":\"$printer\"") &&
+                            body.contains("\"document_format\":\"$format\"") &&
                             (format == "pdf" || body.contains("\"document_raw_language\":\"zpl\""))) {
-                            201 to job(format)
+                            201 to job(format, printer, copies)
                         } else 422 to "{}"
                     }
-                    "POST /api/v1/print-jobs/from-url" -> 201 to job()
+                    "POST /api/v1/print-jobs/from-url" -> {
+                        if (body.contains("\"document_url\":\"https://cdn.example/invoice.pdf\"")) {
+                            201 to job()
+                        } else 422 to "{}"
+                    }
                     "POST /api/v1/print-jobs" -> 409 to """{"error":"conflict"}"""
                     "GET /partner-api/v1/usage" -> 200 to """
                         {"period":"2026-09","starts_at":"2026-09-01T00:00:00Z","ends_at":"2026-10-01T00:00:00Z",
@@ -105,11 +117,20 @@ class ExamplesTest {
     @Test
     fun readmeProgramsAreTheCompiledExamples() {
         val readme = Files.readString(Path.of("../README.md")).replace("\r\n", "\n")
-        val snippets = Regex("```(?:java|kotlin)\n(.*?)```", RegexOption.DOT_MATCHES_ALL)
-            .findAll(readme).map { it.groupValues[1] }.filter { it.startsWith("import ") }.toList()
-        assertEquals(listOf("java/Printers.java", "kotlin/Printers.kt").map {
-            Files.readString(Path.of("src/main/$it")).replace("\r\n", "\n")
-        }, snippets)
+        for ((language, ext) in listOf("java" to "java", "kotlin" to "kt")) {
+            val snippets = Regex("```$language\n(.*?)```", RegexOption.DOT_MATCHES_ALL)
+                .findAll(readme.substringAfter("## Usage\n")).map { it.groupValues[1] }.toList()
+            val source = Path.of("src/main/$language")
+            assertEquals(7, snippets.size)
+            assertEquals(Files.readString(source.resolve("Printers.$ext")).replace("\r\n", "\n"), snippets.first())
+            val jobs = Files.readString(source.resolve("Jobs.$ext")).replace("\r\n", "\n")
+            val methods = snippets.drop(1).joinToString("\n").trimEnd()
+            if (language == "java") {
+                assertEquals(jobs.substringAfter("class Jobs {").substringBeforeLast("}").trimIndent(), methods)
+            } else {
+                assertTrue(jobs.endsWith("$methods\n"))
+            }
+        }
     }
 
     @Test
@@ -118,6 +139,46 @@ class ExamplesTest {
         Printers.list(client)
         listPrinters(client)
         assertEquals(listOf("POST /oauth/token", "GET /api/v1/printers", "GET /api/v1/printers"), requests)
+    }
+
+    @Test
+    fun readmeJobsUseTheSelectedPrinterAndOriginalKeys(@TempDir dir: Path) = runBlocking {
+        val client = sdk.bearer("demo")
+        val printer = UUID.fromString(id)
+        val labelPrinter = UUID.fromString(labelId)
+        val pdf = Files.writeString(dir.resolve("invoice.pdf"), "sample")
+        val zpl = Files.writeString(dir.resolve("label.zpl"), "^XA^XZ")
+        val url = URI.create("https://cdn.example/invoice.pdf")
+
+        val javaJob = Jobs.printPdf(client, printer, pdf)
+        assertEquals(printer, Jobs.printUrl(client, printer, url).printerId)
+        assertEquals(labelPrinter, Jobs.printLabel(client, labelPrinter, zpl).printerId)
+        assertEquals(2, Jobs.printTwoCopies(client, printer, pdf).copies)
+        assertEquals(PrintJobStatus.PRINTED, Jobs.status(client, javaJob.printJobId))
+
+        val kotlinJob = printPdf(client, printer, pdf)
+        assertEquals(printer, printUrl(client, printer, url).printerId)
+        assertEquals(labelPrinter, printLabel(client, labelPrinter, zpl).printerId)
+        assertEquals(2, printTwoCopies(client, printer, pdf).copies)
+        assertEquals(PrintJobStatus.PRINTED, status(client, kotlinJob.printJobId))
+
+        val keys = listOf("invoice-1042", "invoice-1043", "label-1042", "invoice-1044")
+        assertEquals(keys + keys, printKeys)
+        assertEquals(2, requests.count { it == "POST /api/v1/print-jobs/from-url" })
+        assertEquals(2, requests.count { it == "GET /api/v1/print-jobs/$id" })
+    }
+
+    @Test
+    fun readmeErrorsReachTheCallerWithRequestIds() {
+        val client = sdk.bearer("demo")
+        val missing = UUID.randomUUID()
+        val javaError = assertThrows(ApiException::class.java) { Jobs.getJob(client, missing) }
+        val kotlinError = assertThrows(ApiException::class.java) { runBlocking { getJob(client, missing) } }
+        for (error in listOf(javaError, kotlinError)) {
+            assertEquals(404, error.status())
+            assertFalse(error.requestId().isNullOrBlank())
+        }
+        assertTrue(printKeys.isEmpty())
     }
 
     @Test
@@ -165,6 +226,10 @@ class ExamplesTest {
             "zpl" to Files.writeString(dir.resolve("label.zpl"), "^XA^XZ").toString(),
             "url" to "https://cdn.example/invoice.pdf"
         )
+        env["CLOUDPRINT_DOCUMENT"] = sources.getValue("zpl")
+        env["CLOUDPRINT_PRINT_KEY"] = "label"
+        assertThrows(IllegalStateException::class.java) { Print.request(client, listOf("--send", "zpl"), env) }
+        env["CLOUDPRINT_LABEL_PRINTER_ID"] = labelId
         for ((format, source) in sources) {
             env["CLOUDPRINT_PRINT_KEY"] = "invoice-$format"
             env["CLOUDPRINT_DOCUMENT"] = source
@@ -210,11 +275,11 @@ class ExamplesTest {
         assertTrue(requests.contains("GET /partner-api/v1/accounts/$id/agents"))
     }
 
-    private fun job(format: String = "pdf") = """
-        {"print_job_id":"$id","document_id":"$id","printer_id":"$id",
+    private fun job(format: String = "pdf", printer: String = id, copies: Int = 1) = """
+        {"print_job_id":"$id","document_id":"$id","printer_id":"$printer",
          "document_mime_type":"${if (format == "raw") "application/vnd.zebra-zpl" else "application/pdf"}",
          "document_format":"$format","document_raw_language":${if (format == "raw") "\"zpl\"" else "null"},
-         "status":"printed","copies":1,"intent":"invoice","color_mode":"default",
+         "status":"printed","copies":$copies,"intent":"invoice","color_mode":"default",
          "duplex_mode":"default","scale_mode":"none","orientation":"default","offset_x_mm":0,"offset_y_mm":0,
          "margin_left_mm":0,"margin_top_mm":0,"margin_right_mm":0,"margin_bottom_mm":0,"created_at":"2026-09-01T00:00:00Z"}
     """

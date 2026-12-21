@@ -18,5 +18,5 @@ private fun required(name: String): String =
     System.getenv(name)?.takeIf { it.isNotBlank() } ?: error("Set $name")
 
 suspend fun listPrinters(client: PrintClient) {
-    client.allPrinters().asFlow().collect { println("${it.printerId} ${it.status}") }
+    client.allPrinters().asFlow().collect { println("${it.printerId} ${it.status} ${it.agentStatus}") }
 }

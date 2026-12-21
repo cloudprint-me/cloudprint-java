@@ -18,7 +18,8 @@ object PrintJobExample {
             }
         } catch (failure: ApiException) {
             failure.retryAfter()?.let { System.err.println("Retry-After $it") }
-            error("HTTP ${failure.status()}, request ${failure.requestId()}")
+            System.err.println("HTTP ${failure.status()}, request ${failure.requestId()}")
+            throw failure
         } catch (_: CloudPrintException) {
             error(Print.failureMessage(args.toList()))
         } catch (_: IllegalArgumentException) {

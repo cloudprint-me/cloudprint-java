@@ -2,6 +2,8 @@
 
 ## Documents and settings
 
+![Your server sends a job to the CloudPrint API. CloudPrint Agent delivers it to the printer.](https://raw.githubusercontent.com/cloudprint-me/.github/main/assets/print-flow.jpg)
+
 Use [Print.java](https://github.com/cloudprint-me/cloudprint-java/blob/main/examples/src/main/java/Print.java) or [PrintJob.kt](https://github.com/cloudprint-me/cloudprint-java/blob/main/examples/src/main/kotlin/PrintJob.kt) to submit a job or read its status. The command-line examples require `--send` for every print. Choose an online printer and persist a new idempotency key before each intended job. Request `print_jobs:write` for submission, `documents:write` for new content and `print_jobs:read` for status.
 
 | Source | Java and Kotlin |

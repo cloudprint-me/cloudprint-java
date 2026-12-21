@@ -5,7 +5,7 @@
   <version>0.1.0</version>
   <packaging>pom</packaging>
   <name>CloudPrint JVM SDK</name>
-  <description>Parent POM for the CloudPrint Java client and Kotlin extensions.</description>
+  <description>Official CloudPrint SDK for Java and Kotlin. Print PDFs, ZPL labels and receipts on local printers from your JVM application.</description>
   <url>https://github.com/cloudprint-me/cloudprint-java</url>
   <licenses>
     <license>

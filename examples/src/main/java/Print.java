@@ -26,7 +26,7 @@ public class Print {
             if (error.retryAfter() != null) {
                 System.err.println("Retry-After " + error.retryAfter());
             }
-            throw new IllegalStateException("Check the API response before retrying");
+            throw error;
         } catch (CloudPrintException error) {
             throw new IllegalStateException(failureMessage(List.of(args)));
         } catch (IllegalArgumentException invalid) {
@@ -59,7 +59,8 @@ public class Print {
         if (args.size() != 2 || !args.get(0).equals("--send")) {
             throw new IllegalArgumentException("Printing requires --send and a document type");
         }
-        UUID printer = UUID.fromString(Printers.required(env, "CLOUDPRINT_PRINTER_ID"));
+        String printerVariable = args.get(1).equals("zpl") ? "CLOUDPRINT_LABEL_PRINTER_ID" : "CLOUDPRINT_PRINTER_ID";
+        UUID printer = UUID.fromString(Printers.required(env, printerVariable));
         String key = Printers.required(env, "CLOUDPRINT_PRINT_KEY");
         String source = Printers.required(env, "CLOUDPRINT_DOCUMENT");
         Document document = switch (args.get(1)) {

@@ -23,7 +23,7 @@ public class Printers {
 
     static void list(PrintClient client) {
         for (var printer : client.allPrinters()) {
-            System.out.println(printer.printerId() + " " + printer.status());
+            System.out.printf("%s %s %s%n", printer.printerId(), printer.status(), printer.agentStatus());
         }
     }
 }
